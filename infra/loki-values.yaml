@@ -1,0 +1,11 @@
+# 차트: grafana/loki
+# 목표: 단일 프로세스(SingleBinary) + 로컬 파일 저장소로 최소 구성
+#
+# 이 파일을 비워둔 채로 먼저 설치해 보세요. 어떤 에러가 나는지가 첫 번째 기록거리입니다.
+
+# TODO 1: 배포 모드를 SingleBinary 로          힌트: deploymentMode
+# TODO 2: 인증 끄기, 복제 수 1                 힌트: loki.auth_enabled, loki.commonConfig.replication_factor
+# TODO 3: 저장소를 filesystem 으로             힌트: loki.storage.type
+# TODO 4: 스키마 설정 (없으면 설치가 거부됨)   힌트: loki.schemaConfig, store: tsdb, schema: v13
+# TODO 5: SingleBinary 외 컴포넌트 끄기         힌트: read / write / backend 의 replicas
+# TODO 6: 로컬에서 불필요한 캐시·카나리 끄기    힌트: chunksCache, resultsCache, lokiCanary

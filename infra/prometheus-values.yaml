@@ -1,0 +1,16 @@
+# 차트: prometheus-community/kube-prometheus-stack
+# 전체 옵션 보기: helm show values prometheus-community/kube-prometheus-stack > kps-default.yaml
+
+# TODO 1: 서비스 이름을 짧게 고정하기
+#   설치 후 `kubectl -n monitoring get svc` 로 기본 이름부터 확인해 볼 것
+#   힌트: fullnameOverride
+
+# TODO 2: kind에서 수집이 안 되는 컨트롤 플레인 컴포넌트 끄기
+#   먼저 끄지 않은 상태로 설치해서 Prometheus UI > Alerts 에 무엇이 뜨는지 확인 → 블로그 소재
+#   힌트: kubeEtcd, kubeScheduler, kubeControllerManager, kubeProxy
+
+# TODO 3: 다른 네임스페이스의 PrometheusRule 도 읽게 하기 (infra/alerts.yaml 을 적용하려면 필요)
+#   힌트: prometheus.prometheusSpec.ruleSelectorNilUsesHelmValues
+
+# TODO 4 (Loki 설치 후): Grafana 에 Loki 데이터소스 추가
+#   힌트: grafana.additionalDataSources

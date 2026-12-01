@@ -1,0 +1,23 @@
+# 데모용 알림 규칙. 기본 규칙은 15분을 기다려서 데모에는 너무 느립니다.
+# 적용: kubectl apply -f infra/alerts.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: boutique-demo-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: boutique.demo
+      rules:
+        # 예시 하나
+        - alert: BoutiquePodCrashLooping
+          expr: kube_pod_container_status_waiting_reason{namespace="boutique", reason="CrashLoopBackOff"} == 1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.pod }} is in CrashLoopBackOff"
+
+        # TODO: OOMKilled 알림      힌트: kube_pod_container_status_last_terminated_reason
+        # TODO: 이미지 풀 실패 알림  힌트: reason=~"ErrImagePull|ImagePullBackOff"
+        # TODO: 가용 레플리카 0 알림 힌트: kube_deployment_status_replicas_available

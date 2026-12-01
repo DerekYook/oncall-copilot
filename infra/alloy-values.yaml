@@ -1,0 +1,28 @@
+# 차트: grafana/alloy
+# 역할: Pod 로그를 읽어서 Loki 로 보내기
+# 문서: https://grafana.com/docs/alloy/latest/reference/components/
+#
+# 흐름:  discovery.kubernetes → discovery.relabel → loki.source.kubernetes → loki.write
+
+alloy:
+  configMap:
+    content: |
+      discovery.kubernetes "pods" {
+        // TODO: role
+      }
+
+      discovery.relabel "pods" {
+        targets = discovery.kubernetes.pods.targets
+        // TODO: rule 블록으로 namespace, pod, container, app 라벨 만들기
+        //   힌트: __meta_kubernetes_namespace, __meta_kubernetes_pod_label_app
+      }
+
+      loki.source.kubernetes "pods" {
+        // TODO: targets, forward_to
+      }
+
+      loki.write "default" {
+        endpoint {
+          // TODO: Loki push 주소   힌트: kubectl -n monitoring get svc 로 Loki 서비스 이름 확인
+        }
+      }
