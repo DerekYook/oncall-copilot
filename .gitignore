@@ -1,2 +1,41 @@
+# Python / uv
 .venv/
 __pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# 테스트 · 린트 · 타입체크 캐시
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# 비밀값 (API 키, Grafana 비밀번호 등)
+.env
+.env.*
+!.env.example
+
+# Kubernetes / Helm: 클러스터 접속 정보와 내려받은 차트
+kubeconfig
+*.kubeconfig
+charts/
+*.tgz
+
+# 로그
+*.log
+
+# IDE
+.idea/
+.vscode/
+
+# Claude Code 개인 설정 (공유용 .claude/settings.json 은 커밋)
+.claude/settings.local.json
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
