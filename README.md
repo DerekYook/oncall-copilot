@@ -6,7 +6,7 @@
 
 - [x] 0단계 init (`ping`)
 - [x] 1단계 클러스터 + `k8s_list_pods`
-- [ ] 2단계 데모 앱 + `k8s_get_pod_logs`
+- [x] 2단계 데모 앱 + `k8s_get_pod_logs`
 - [ ] 3단계 Prometheus + `prom_query`
 - [ ] 4단계 Loki + `loki_query`
 - [ ] 5단계 알림 + `prom_alerts`

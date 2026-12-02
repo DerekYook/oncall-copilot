@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 from mcp.server.mcpserver import MCPServer
 from kubernetes import client, config
@@ -6,6 +7,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from urllib3.exceptions import MaxRetryError
 
 mcp = MCPServer("oncall-copilot")
+MAX_TAIL_LINES = 500
+MAX_LOG_BYTES = 32_000
 
 # kubeconfig 호출 함수 추가
 def _core_v1() -> client.CoreV1Api:
@@ -21,13 +24,14 @@ def _core_v1() -> client.CoreV1Api:
     # API 묶음을 Return
     return client.CoreV1Api()
 
+
 # 동기 함수
 def _pod_summary(pod) -> dict:
     """V1Pod 하나를 Claude가 읽기 좋은 요약 dict로 바꾼다."""
-    statuses = pod.status.container_statuses or [] # Pending이면 None
-    ready = sum(1 for s in statuses if s.ready) # ready값인 것을 미리 계산
-    restarts = sum(s.restart_count for s in statuses) # restart 횟수를 미리 계산
-    age = datetime.now(timezone.utc) - pod.metadata.creation_timestamp # utc기준으로 시간차를 구함
+    statuses = pod.status.container_statuses or []  # Pending이면 None
+    ready = sum(1 for s in statuses if s.ready)  # ready값인 것을 미리 계산
+    restarts = sum(s.restart_count for s in statuses)  # restart 횟수를 미리 계산
+    age = datetime.now(timezone.utc) - pod.metadata.creation_timestamp  # utc기준으로 시간차를 구함
 
     return {
         "name": pod.metadata.name,
@@ -37,6 +41,7 @@ def _pod_summary(pod) -> dict:
         "node": pod.spec.node_name,
         "age_seconds": int(age.total_seconds()),
     }
+
 
 # ns내의 pod목록 조회
 def _list_pods(namespace: str) -> list[dict]:
@@ -48,6 +53,7 @@ def _list_pods(namespace: str) -> list[dict]:
         api.read_namespace(namespace)
 
     return [_pod_summary(p) for p in pods.items]
+
 
 # 비동기 pod list호출 함수
 @mcp.tool()
@@ -75,6 +81,52 @@ async def k8s_list_pods(namespace: str = "default") -> list[dict]:
             " Docker Desktop과 kind 클러스터가 켜져 있는지 확인하세요."
         ) from e
 
+
+def _get_pod_log(pod: str, namespace: str = "boutique", tail_lines: int = 100, previous: bool = False) -> str:
+    tl = max(1,min(tail_lines, MAX_TAIL_LINES))
+    pod_log = _core_v1().read_namespaced_pod_log(name=pod, namespace=namespace, tail_lines=tl, previous=previous, limit_bytes=MAX_LOG_BYTES)
+    return pod_log
+
+
+@mcp.tool()
+async def k8s_get_pod_logs(pod: str, namespace: str = "boutique", tail_lines: int = 100, previous: bool = False) -> str:
+    # claude에게 전달하는 설명문 이기 때문에 구체적으로 작성해야 한다.
+    """Kubernetes 네임스페이스의 Pod의 로그를 조회한다.
+
+    Pod이 에러를 내거나 재시작될 때 원인을 찾기 위해 호출한다.
+
+    pod에는 정확한 Pod 이름(예: frontend-7d9c8b6f5-abcde)이 필요하다.
+    이름을 모르면 먼저 k8s_list_pods로 찾는다.
+    재시작이 반복되는 Pod은 previous=True로 직전 컨테이너 로그를 본다.
+
+    Args:
+        pod: 조회할 Pod의 전체 이름.
+        namespace: 조회할 네임스페이스. 기본값 "boutique".
+        tail_lines: 로그의 마지막 줄 수. 기본값 100.
+        previous: 재시작 직전 컨테이너의 로그. 기본값 false."""
+    try:
+        logs = await anyio.to_thread.run_sync(_get_pod_log, pod, namespace, tail_lines, previous)
+    except client.ApiException as e:
+        if e.status == 404:
+            raise ToolError(f"Pod {pod}가 없습니다. k8s_list_pods로 이름을 확인하세요.") from e
+        if e.status == 400:
+            reason = json.loads(e.body).get("message", e.reason)
+            raise ToolError(f"로그를 가져올 수 없습니다. : `{reason}`") from e
+        raise ToolError(f"Kubernetes API 오류 {e.status}: {e.reason}") from e
+
+    except MaxRetryError as e:
+        raise ToolError(
+            "Kubernetes API 서버에 연결할 수 없습니다."
+            " Docker Desktop과 kind 클러스터가 켜져 있는지 확인하세요."
+        ) from e
+
+    if not logs:
+        return "최근 로그가 없습니다."
+
+    return logs
+
+
+
 @mcp.tool()
 async def ping() -> str:
     """Health check."""
@@ -83,5 +135,3 @@ async def ping() -> str:
 
 if __name__ == "__main__":
     mcp.run()  # stdio
-
-
